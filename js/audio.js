@@ -1,0 +1,29 @@
+/* FLODA audio: everything is synthesised, no samples */
+'use strict';
+F.audio = (() => {
+  const A = { on: F.store.get('sound', true) }; let c, out, eng, nb;
+  const noise = (type, fr, q, g) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = .8 + Math.random() * .3; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = fr; f.Q.value = q; const v = c.createGain(); v.gain.value = g; s.connect(f).connect(v).connect(out); s.start(); return { f, v }; };
+  A.start = () => {
+    if (c) { c.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { c = new AC(); } catch (e) { return; } c.resume(); out = c.createGain(); out.gain.value = A.on ? .8 : 0; const cmp = c.createDynamicsCompressor(); out.connect(cmp).connect(c.destination);
+    nb = c.createBuffer(1, c.sampleRate * 3, c.sampleRate); const d = nb.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = .97 * b + .03 * w; d[i] = w * .55 + b * 2.2; }
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator(), mix = c.createGain(), sh = c.createWaveShaper(), lp = c.createBiquadFilter(), g = c.createGain(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(); o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sawtooth'; const cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.6); sh.curve = cv; lp.type = 'lowpass'; lp.frequency.value = 400; lp.Q.value = 1.4; g.gain.value = 0; mix.gain.value = .33; am.gain.value = .75; lg.gain.value = .25; lfo.connect(lg).connect(am.gain); [o1, o2, o3].forEach(o => { o.connect(mix); o.start(); }); lfo.start(); mix.connect(sh).connect(lp).connect(am).connect(g).connect(out); eng = { o1, o2, o3, lfo, lp, g };
+    A.hiss = noise('bandpass', 1400, .5, 0); A.wash = noise('lowpass', 420, .4, .05); A.wind = noise('bandpass', 420, .6, .01); A.rain = noise('highpass', 2600, .3, 0); A.fall = noise('lowpass', 900, .3, 0); A.exh = noise('bandpass', 190, 1.1, 0);
+  };
+  const set = (p, v, t) => p.setTargetAtTime(v, c.currentTime, t || .06);
+  A.mute = v => { A.on = v; F.store.set('sound', v); if (c) set(out.gain, v ? .8 : 0, .05); };
+  A.update = (s, dt) => {
+    if (!c || c.state !== 'running') return; const f = 26 + s.rpm * 92; set(eng.o1.frequency, f); set(eng.o2.frequency, f * .5); set(eng.o3.frequency, f * 2.015); set(eng.lfo.frequency, f * .25); set(eng.lp.frequency, (s.under ? 160 : 260 + s.rpm * 1500)); set(eng.g.gain, (s.engine ? .055 + s.rpm * .125 : .0) * s.near, .1); set(A.exh.v.gain, (s.engine ? .10 + s.rpm * .16 : 0) * s.near); set(A.exh.f.frequency, 130 + s.rpm * 240);
+    const w = s.wet ? F.clamp(s.speed / 26, 0, 1) : 0; set(A.hiss.v.gain, w * w * .20 * s.near + (s.under ? 0 : .003)); set(A.hiss.f.frequency, 900 + w * 1500); set(A.wash.v.gain, s.under ? .10 : .035 + F.clamp(s.sea * .03, 0, .1)); set(A.wind.v.gain, s.under ? 0 : .010 + F.clamp(s.speed / 30, 0, 1) * .07 + s.wind * .018); set(A.wind.f.frequency, 300 + s.speed * 16 + s.wind * 60); set(A.rain.v.gain, s.under ? 0 : s.rain * .055); set(A.fall.v.gain, s.fall * .38); 
+    if (s.birds && Math.random() < dt * .22) A.bird();
+  };
+  const env = (g, a, d, v) => { const t = c.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+  const shot = (type, f0, f1, q, a, d, v, at) => { if (!c || c.state !== 'running') return; const s = c.createBufferSource(); s.buffer = nb; s.loop = true; const f = c.createBiquadFilter(); f.type = type; f.Q.value = q; const g = c.createGain(), t = c.currentTime + (at || 0); f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 2); s.stop(t + a + d + .05); };
+  A.splash = k => { shot('lowpass', 1800 + k * 2200, 260, .4, .012, .45 + k * .7, .22 + k * .5); shot('highpass', 3200, 1500, .3, .05, .5 + k * .6, .06 + k * .10); shot('lowpass', 160, 50, .8, .005, .22, .4 * k); };
+  A.thud = k => { shot('lowpass', 420, 70, 1, .003, .22, .35 + k * .5); shot('bandpass', 900, 320, 3, .002, .10, .16 * k); };
+  A.thunder = (delay, v) => { shot('lowpass', 900, 60, .5, .05, 2.6, .75 * v, delay); shot('lowpass', 180, 40, .7, .4, 4.2, .75 * v, delay + .25); };
+  const tone = (f, at, d, v, ty) => { if (!c || c.state !== 'running') return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = ty || 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .05); };
+  A.chime = n => { [[523, 659, 784], [392, 523, 659, 1047], [659, 988]][n || 0].forEach((f, i) => tone(f, i * .085, .42, .12)); }; A.tick = () => tone(880, 0, .09, .09);
+  A.bird = () => { if (!c) return; const b = 2300 + Math.random() * 1800, k = 2 + Math.random() * 4 | 0, p = c.createStereoPanner ? c.createStereoPanner() : null; if (p) { p.pan.value = Math.random() * 1.6 - .8; p.connect(out); } for (let i = 0; i < k; i++) { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * (.11 + Math.random() * .05); o.frequency.setValueAtTime(b * (1 + Math.random() * .1), t); o.frequency.exponentialRampToValueAtTime(b * (.72 + Math.random() * .5), t + .08); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.012, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .09); o.connect(g).connect(p || out); o.start(t); o.stop(t + .12); } };
+  A.suspend = v => { if (c) v ? c.suspend() : c.resume(); };
+  return A;
+})();
