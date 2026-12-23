@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0c2740">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,700;1,800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,700;1,800&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--ink:#fff;--sub:#d3e3f4;--deep:#0c2740;--sun:#ffb648;--red:#ff4d3d;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -24,7 +24,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 [data-s=load] #load{display:flex;flex-direction:column;justify-content:flex-end;padding:0 calc(28px + var(--sr)) calc(12vh + var(--sb)) calc(28px + var(--sl));background:linear-gradient(#3f6fb4 0,#8fb0da 44%,#f4d9ae 61%,#ffe9c0 62%,#40638f 62.3%,#12304e 100%)}
 #load .logo,#title .logo{font-size:clamp(76px,17vw,190px);text-shadow:0 4px 40px rgba(10,34,66,.35)}
 #load .in{max-width:620px}
-#msg{margin:22px 0 10px;font-size:18px}
+#msg{margin:22px 0 10px;font-size:18px;text-shadow:0 1px 8px rgba(8,30,56,.9)}
 #bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar i{display:block;height:100%;width:100%;background:#fff;transform-origin:0 50%;transform:scaleX(.02);transition:transform .35s}
 [data-s=title] #title{display:flex;flex-direction:column;justify-content:space-between;padding:calc(30px + var(--st)) calc(34px + var(--sr)) calc(30px + var(--sb)) calc(34px + var(--sl));pointer-events:none}
 #title>*{pointer-events:auto}#title .hd{width:max-content;max-width:100%}
@@ -34,6 +34,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .keys{display:grid;grid-template-columns:auto auto;gap:5px 14px;margin:0;font-size:16px;text-shadow:0 1px 8px rgba(8,26,48,.9)}.keys dt{font-weight:700;text-align:right}.keys dd{margin:0;color:#eef5fd}
 .touch .kb,body:not(.touch) .tc{display:none!important}
 
+#slow{margin:14px 0 0}#help{margin-top:16px;display:grid;grid-template-columns:auto auto 1fr;gap:8px}#help button{min-height:48px;padding:6px 18px;border-radius:5px;font-weight:700;background:#fff;color:var(--deep)}#help #again{background:rgba(255,255,255,.2);color:#fff}#why{grid-column:1/-1;margin:6px 0 0;font-size:14px;color:var(--sub);overflow-wrap:anywhere}
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}[data-s=play] #hud{opacity:1}[data-s=play] #hud button,[data-s=play] #stick{pointer-events:auto}
 #compass{position:absolute;top:calc(16px + var(--st));right:calc(16px + var(--sr));width:clamp(104px,15vmin,150px);aspect-ratio:1}
@@ -67,7 +68,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 </head>
 <body data-s="load">
 <canvas id="view" tabindex="0" aria-label="FLODA game view"></canvas>
-<section id="load"><div class="in"><h1 class="logo">Floda<svg viewBox="0 0 300 16" aria-hidden="true"><path d="M2 11C70-3 150 2 298 5 170 4 90 5 40 15 90 7 160 7 210 10 130 5 60 5 2 11Z" fill="#fff"/></svg></h1><p id="msg" role="status">Loading</p><div id="bar"><i id="barI"></i></div></div></section>
+<section id="load"><div class="in"><h1 class="logo">Floda<svg viewBox="0 0 300 16" aria-hidden="true"><path d="M2 11C70-3 150 2 298 5 170 4 90 5 40 15 90 7 160 7 210 10 130 5 60 5 2 11Z" fill="#fff"/></svg></h1><p id="msg" role="status">Loading</p><div id="bar"><i id="barI"></i></div><p id="slow" hidden>Still working. The first start can take a minute on some devices.</p><div id="help" hidden><button id="lite">Use low graphics</button><button id="again">Reload</button><p id="why"></p></div></div></section>
 <section id="title" aria-label="Title">
   <div class="hd"><h1 class="logo">Floda<svg viewBox="0 0 300 16" aria-hidden="true"><path d="M2 11C70-3 150 2 298 5 170 4 90 5 40 15 90 7 160 7 210 10 130 5 60 5 2 11Z" fill="#fff"/></svg></h1><p>The valley flooded. You have a boat.</p></div>
   <div class="ft"><button id="play">Start the engine</button>
@@ -93,20 +94,30 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
   <p id="best"></p>
   <h3>Controls</h3><dl class="keys kb"><dt>W A S D</dt><dd>Drive, walk, swim</dd><dt>Shift</dt><dd>Boost, run</dd><dt>Space</dt><dd>Jump, swim up</dd><dt>Q</dt><dd>Dive down</dd><dt>E</dt><dd>Get off, board, light fires</dd><dt>C</dt><dd>Change camera</dd><dt>R</dt><dd>Reset the boat</dd><dt>Drag</dt><dd>Look around</dd></dl><p class="tc">Left stick drives and walks. Drag anywhere else to look around. In the air, the stick flips and rolls the boat.</p>
   <div class="row"><button id="unstick">Reset boat</button><button id="sound">Sound on</button><button id="wipe">Erase progress</button></div></div></section>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
-<script type="module">
-/* three.js is the only library. Everything else is a plain script, loaded in order, so index.html also works when opened from disk. */
-const $=i=>document.getElementById(i),fail=t=>{$('msg').textContent=t};
-const step=(t,p)=>{$('msg').textContent=t;$('barI').style.transform=`scaleX(${p})`;return new Promise(r=>setTimeout(r,16))};
-const js=s=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=()=>no(new Error(s));document.body.append(e)});
-try{
+<script>
+/* Loader. The 3D library ships with the game; the CDN is only a fallback (for example when index.html is opened straight from disk). */
+(()=>{
+const $=i=>document.getElementById(i);let last=Date.now(),done=0,cur='Loading';
+const err=[];addEventListener('error',e=>{if(e.message)err.push(e.message)});addEventListener('unhandledrejection',e=>err.push(String(e.reason&&e.reason.message||e.reason)));
+window.flodaFail=t=>{done=1;$('msg').textContent=t;$('help').hidden=false;$('why').textContent=[cur,err[0]].filter(Boolean).join(': ')};
+const step=(t,p)=>{cur=t;last=Date.now();$('msg').textContent=t;$('slow').hidden=true;$('barI').style.transform=`scaleX(${p})`;return new Promise(r=>setTimeout(r,16))};
+const guard=setInterval(()=>{if(done||document.body.dataset.s!=='load')return clearInterval(guard);const w=Date.now()-last;if(w>8000){$('slow').hidden=false;$('help').hidden=false;$('why').textContent=[cur,err[0]].filter(Boolean).join(': ')}},1000);
+$('lite').addEventListener('click',()=>{try{localStorage.setItem('floda.quality','"low"');localStorage.removeItem('floda.booting')}catch(e){}location.reload()});$('again').addEventListener('click',()=>location.reload());
+const V=/github\.io$/.test(location.hostname)?'?v=2':'';
+const js=s=>new Promise((ok,no)=>{let n=0;const go=()=>{const e=document.createElement('script');e.src=s+(V||(n?'?r='+n:''))+(V&&n?'&r='+n:'');e.onload=ok;e.onerror=()=>++n<3?setTimeout(go,900*n):no(new Error('missing '+s));document.body.append(e)};go()});
+const limit=(p,ms,n)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(n+' timed out')),ms))]);
+const lib=async()=>{const u=['./lib/three.module.min.js','https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js','https://unpkg.com/three@0.187.0/build/three.module.min.js'];if(location.protocol==='file:')u.shift();let bad;for(const x of u){try{return await limit(import(new URL(x,document.baseURI).href),25000,'3D library')}catch(e){bad=e}}throw bad};
+(async()=>{try{
   if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
-  await step('Filling the lake',.02);window.THREE=await import('three');
-  const A=['assets/tex-albedo.js','assets/tex-normal.js','assets/tex-misc.js','assets/models-boat.js','assets/models-nature.js','assets/models-props.js','assets/world.js'];let n=0;
-  await Promise.all(A.map(a=>js(a).then(()=>step('Filling the lake',.02+.06*++n/A.length*1))));
-  for(const s of['core','water','sky','world','boat','post','audio','game'])await js(`js/${s}.js`);
-  await (0,eval)('F').game.boot((t,p)=>step(t,p));
-}catch(e){console.error(e);fail(/WebGL|context/i.test(e.message)?'This browser could not start 3D graphics. Try the latest Safari or Chrome.':'FLODA could not load. Check your connection and reload.')}
+  const t=document.createElement('canvas').getContext('webgl2');if(!t)throw new Error('WebGL2 is off');const l=t.getExtension('WEBGL_lose_context');l&&l.loseContext();
+  if(!window.DecompressionStream)throw new Error('old browser');
+  await step('Filling the lake',.02);window.THREE=await lib();
+  const A=['tex-albedo','tex-normal','tex-misc','models-boat','models-nature','models-props','world'];let n=0;
+  await Promise.all(A.map(a=>js('assets/'+a+'.js').then(()=>step('Filling the lake',.02+.06*++n/A.length))));
+  for(const s of['core','water','sky','world','boat','post','audio','game'])await js('js/'+s+'.js');
+  await (0,eval)('F').game.boot(step);done=1;
+}catch(e){console.error(e);err.unshift(e.message);flodaFail(/WebGL|context/i.test(e.message)?'This browser has 3D graphics turned off. Turn on hardware acceleration in its settings, or try another browser.':/old browser|DecompressionStream/.test(e.message)?'This browser is too old for FLODA. Update it, or try the latest Chrome or Safari.':'FLODA could not finish loading.')}})();
+})();
 </script>
 </body>
 </html>

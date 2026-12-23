@@ -24,6 +24,11 @@ F.post = (() => {
     const dpr = Math.min(window.devicePixelRatio || 1, F.Q.dpr) * scale; r.setPixelRatio(1); r.setSize(Math.round(w * dpr), Math.round(h * dpr), false); W = r.domElement.width; H = r.domElement.height;[rtS, rtM, rtR, ray, ...bl].forEach(t => { if (t) { t.depthTexture && t.depthTexture.dispose(); t.dispose(); } });
     rtS = rt(W, H, { depthBuffer: true, samples: F.Q.msaa }); rtS.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); rtS.depthTexture.minFilter = rtS.depthTexture.magFilter = THREE.NearestFilter; rtM = rt(W, H, { depthBuffer: true }); rtR = rt(W * F.Q.refl, H * F.Q.refl, { depthBuffer: true }); bl = []; for (let i = 1; i < 7; i++) bl.push(rt(W >> i, H >> i)); ray = rt(W >> 2, H >> 2); cam.aspect = w / h; F.water.U.uRes.value.set(W, H);
   };
+  /* build every shader in the background so the page never freezes; report real progress */
+  R.warm = async tick => {
+    r.setRenderTarget(rtS); cam.layers.enableAll(); r.compile(scene, cam); cam.layers.set(0); for (const k in M) { quad.material = M[k]; r.compile(qs, qc); } r.setRenderTarget(null);
+    const t0 = performance.now(), ps = r.info.programs.slice(); for (;;) { const n = ps.filter(p => p.isReady()).length; await tick(n / ps.length); if (n === ps.length || performance.now() - t0 > 60000) return; await new Promise(k => setTimeout(k, 60)); }
+  };
   R.setScale = s => { scale = s; }; R.getScale = () => scale; R.size = () => [W, H];
   const draw = (m, t) => { quad.material = m; r.setRenderTarget(t); r.render(qs, qc); };
   const n = F.V3(0, 1, 0), p = F.V3(), l = F.V3(), rot = new THREE.Matrix4(), pl = new THREE.Plane(), cp = new THREE.Vector4(), q = new THREE.Vector4(), bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1), sp = F.V3(); let envT = 0;

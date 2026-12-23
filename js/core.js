@@ -15,7 +15,18 @@ F.TIERS = {
 };
 F.touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1 && /iPad|iPhone|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 F.store = { get(k, d) { try { const v = localStorage.getItem('floda.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('floda.' + k, JSON.stringify(v)); } catch (e) {} } };
-F.tierName = F.store.get('quality', null) || (F.touch ? 'medium' : 'high');
+/* choose a tier the device can really run; the player's own choice always wins */
+F.gpu = (() => { try { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return 'none'; const e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return n; } catch (e) { return ''; } })();
+F.autoTier = () => {
+  const g = F.gpu, ua = navigator.userAgent, weak = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+  if (/SwiftShader|llvmpipe|Software|Basic Render/i.test(g) || /CrOS/.test(ua)) return 'low';
+  if (F.touch) return /Apple/i.test(g) ? 'medium' : 'low';
+  if (/Apple M\d|Apple GPU|NVIDIA|GeForce|RTX|Radeon (Pro|RX)/i.test(g)) return weak && !/Apple/i.test(g) ? 'medium' : 'high';
+  return weak || /Intel|Mali|Adreno|PowerVR/i.test(g) ? 'low' : 'medium';
+};
+F.tierName = F.store.get('quality', null) || F.autoTier();
+/* if the last start never reached the title screen, begin one step lower */
+{ const died = F.store.get('booting', null); if (died && F.TIERS[died]) { F.tierName = died === 'high' ? 'medium' : 'low'; F.store.set('quality', F.tierName); } F.store.set('booting', F.tierName); }
 if (!F.TIERS[F.tierName]) F.tierName = 'medium';
 F.Q = F.TIERS[F.tierName];
 

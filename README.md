@@ -32,7 +32,7 @@ Progress saves in your browser.
 
 In the air, the drive controls flip and roll the boat. Gamepads work too.
 
-If the game stutters, choose Low under Graphics in the pause menu.
+The game picks a graphics level for your device. If it stutters, choose Low under Graphics in the pause menu.
 
 ## Run it yourself
 
@@ -42,7 +42,7 @@ There is no build step. Serve the folder and open it:
 python3 -m http.server 8000
 ```
 
-Then go to `http://localhost:8000`. The game loads [three.js](https://threejs.org) and its font from the web, so you need a connection.
+Then go to `http://localhost:8000`. [three.js](https://threejs.org) is included in `lib/` (MIT license). Only the font comes from the web.
 
 ## What's in here
 
@@ -57,6 +57,7 @@ Then go to `http://localhost:8000`. The game loads [three.js](https://threejs.or
 | `js/audio.js` | Engine, water, weather and other sound, all generated live |
 | `js/game.js` | Input, cameras, goals and main loop |
 | `js/core.js` | Loading, materials and quality settings |
+| `lib/` | three.js 0.187.0 |
 | `assets/` | Packed models, textures and map |
 | `models/` | Blender files for the boat, nature and props |
 | `tools/` | Python scripts that generate every model, texture and the map |
